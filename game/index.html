@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ember &amp; Tide — Duel for the Ninth Lantern</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #f6ead2; --dim: #c9b48c; --gold: #f2b544; --ember: #ff7a45;
+    --tide: #4fc3d9; --leaf: #8fd14f; --star: #c99aff; --panel: rgba(24,16,34,.82);
+  }
+  body {
+    font-family: Georgia, 'Times New Roman', serif; color: var(--ink);
+    background:
+      radial-gradient(900px 500px at 50% -10%, #4a2a5e 0%, transparent 60%),
+      radial-gradient(700px 420px at 85% 110%, #173f4d 0%, transparent 55%),
+      linear-gradient(160deg, #17102a 0%, #241335 45%, #0e2233 100%);
+    min-height: 100vh; overflow-x: hidden;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; opacity: .5;
+    background-image:
+      radial-gradient(2px 2px at 12% 22%, #ffe9b0 50%, transparent 51%),
+      radial-gradient(2px 2px at 78% 14%, #ffe9b0 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 34% 66%, #bfe8ff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 62% 40%, #ffe9b0 50%, transparent 51%),
+      radial-gradient(2px 2px at 92% 58%, #bfe8ff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 5% 82%, #ffe9b0 50%, transparent 51%);
+  }
+  #stage { max-width: 1240px; margin: 0 auto; padding: 14px 18px 10px; position: relative; }
+  header { display: flex; justify-content: space-between; align-items: baseline; }
+  h1 { font-size: 26px; letter-spacing: 2px; color: var(--gold); text-shadow: 0 2px 14px rgba(242,181,68,.45); }
+  h1 small { display: block; font-size: 12px; letter-spacing: 4px; color: var(--dim); margin-top: 2px; }
+  #roundBox { text-align: right; font-size: 14px; color: var(--dim); }
+  #roundBox b { color: var(--ink); font-size: 20px; }
+  .fighter {
+    display: flex; align-items: center; gap: 16px; background: var(--panel);
+    border: 1px solid rgba(242,181,68,.35); border-radius: 14px; padding: 10px 16px; margin-top: 10px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.45);
+  }
+  .portrait {
+    width: 62px; height: 62px; border-radius: 50%; flex: none; display: grid; place-items: center;
+    font-size: 34px; border: 2px solid var(--gold);
+    background: radial-gradient(circle at 35% 30%, #6b4390, #2a1745 70%);
+  }
+  .fighter.you .portrait { background: radial-gradient(circle at 35% 30%, #b45a2e, #4d2110 70%); }
+  .who { min-width: 190px; }
+  .who .name { font-size: 19px; letter-spacing: 1px; }
+  .who .role { font-size: 12px; color: var(--dim); letter-spacing: 2px; }
+  .bars { flex: 1; }
+  .bar { height: 16px; border-radius: 8px; background: rgba(0,0,0,.55); border: 1px solid rgba(246,234,210,.25); overflow: hidden; position: relative; }
+  .bar i { display: block; height: 100%; transition: width .6s ease; }
+  .hp i { background: linear-gradient(90deg, #d94343, #ff8a5c); }
+  .fighter.you .hp i { background: linear-gradient(90deg, #3f9e57, #a8d94e); }
+  .bar span { position: absolute; inset: 0; text-align: center; font-size: 12px; line-height: 16px; text-shadow: 0 1px 2px #000; }
+  .pips { margin-top: 6px; font-size: 14px; color: var(--dim); display: flex; gap: 18px; }
+  .pips b { color: var(--gold); }
+  .shield { color: var(--tide) !important; }
+  #table {
+    margin-top: 12px; border-radius: 18px; padding: 14px 18px 8px; position: relative;
+    background:
+      radial-gradient(620px 260px at 50% 42%, rgba(242,181,68,.16), transparent 65%),
+      linear-gradient(180deg, rgba(43,26,63,.9), rgba(20,32,48,.92));
+    border: 1px solid rgba(242,181,68,.4); box-shadow: inset 0 0 60px rgba(0,0,0,.55), 0 14px 34px rgba(0,0,0,.5);
+  }
+  .handLabel { font-size: 12px; letter-spacing: 3px; color: var(--dim); text-align: center; }
+  .hand { display: flex; justify-content: center; gap: 12px; min-height: 168px; padding: 8px 0 4px; perspective: 900px; }
+  .card {
+    width: 118px; height: 164px; border-radius: 12px; padding: 9px 10px; position: relative; flex: none;
+    background: linear-gradient(165deg, #fdf6e0, #e9d9ae 70%, #dcc488);
+    color: #33241a; border: 2px solid #a97f3d; box-shadow: 0 8px 18px rgba(0,0,0,.5);
+    transition: transform .18s ease, box-shadow .18s ease; user-select: none;
+  }
+  .card .cost {
+    position: absolute; top: -9px; left: -9px; width: 30px; height: 30px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffe08a, #d98e1d); border: 2px solid #8a5a10;
+    display: grid; place-items: center; font-weight: bold; font-size: 16px; color: #4a2c05;
+  }
+  .card .suit { font-size: 30px; text-align: center; margin-top: 4px; }
+  .card .cname { text-align: center; font-weight: bold; font-size: 14.5px; line-height: 1.15; min-height: 34px; }
+  .card .kind { text-align: center; font-size: 10.5px; letter-spacing: 2px; color: #7a5a28; margin: 2px 0 5px; }
+  .card .text { text-align: center; font-size: 12.5px; line-height: 1.3; }
+  .card .value { position: absolute; bottom: 6px; right: 10px; font-size: 20px; font-weight: bold; }
+  .card.ember .suit, .card.ember .value { color: #c74a1e; }
+  .card.tide .suit, .card.tide .value { color: #1d7d99; }
+  .card.leaf .suit, .card.leaf .value { color: #4d8a26; }
+  .card.star .suit, .card.star .value { color: #7d4fc9; }
+  .card.back {
+    background:
+      repeating-linear-gradient(45deg, rgba(242,181,68,.22) 0 6px, transparent 6px 12px),
+      linear-gradient(165deg, #3a2158, #1d1236);
+    border-color: var(--gold); display: grid; place-items: center; color: var(--gold); font-size: 40px;
+  }
+  .hand.mine .card.playable { cursor: pointer; }
+  .hand.mine .card.playable:hover { transform: translateY(-16px) rotate(-1.2deg); box-shadow: 0 20px 30px rgba(0,0,0,.6), 0 0 0 2px var(--gold); }
+  .hand.mine .card.unplayable { filter: grayscale(.65) brightness(.75); }
+  .hand.mine .card .key {
+    position: absolute; bottom: 6px; left: 9px; font-size: 11px; color: #8a6a34;
+    border: 1px solid #b08d4f; border-radius: 4px; padding: 0 5px;
+  }
+  #midline { display: flex; align-items: center; gap: 16px; margin: 4px 0 2px; }
+  #log {
+    flex: 1; text-align: center; font-size: 16.5px; font-style: italic; color: #ffe9b0;
+    text-shadow: 0 1px 6px rgba(0,0,0,.8); min-height: 24px;
+  }
+  button {
+    font-family: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--gold);
+    background: linear-gradient(180deg, #8a5a10, #5e3c08); color: #fff3d6; padding: 10px 20px;
+    font-size: 16px; letter-spacing: 1px; box-shadow: 0 6px 16px rgba(0,0,0,.5);
+  }
+  button:hover:not(:disabled) { filter: brightness(1.18); }
+  button:disabled { opacity: .45; cursor: default; }
+  #controls { display: flex; justify-content: center; gap: 12px; margin-top: 10px; align-items: center; }
+  #hint { text-align: center; color: var(--dim); font-size: 13px; margin-top: 7px; letter-spacing: .4px; }
+  .float {
+    position: fixed; font-size: 34px; font-weight: bold; pointer-events: none; z-index: 40;
+    text-shadow: 0 2px 8px #000; animation: rise 1.15s ease-out forwards;
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.8); } 25% { opacity: 1; }
+    to { opacity: 0; transform: translateY(-64px) scale(1.15); } }
+  .shake { animation: shake .45s ease; }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-7px); }
+    55% { transform: translateX(6px); } 80% { transform: translateX(-3px); } }
+  .overlay {
+    position: fixed; inset: 0; z-index: 50; display: grid; place-items: center;
+    background: radial-gradient(800px 520px at 50% 38%, rgba(74,42,94,.88), rgba(10,6,20,.94));
+  }
+  .overlay[hidden] { display: none; }
+  .sheet { text-align: center; max-width: 780px; padding: 30px 44px; }
+  .sheet .lantern { font-size: 84px; filter: drop-shadow(0 0 26px rgba(242,181,68,.85)); }
+  .sheet h2 { font-size: 52px; letter-spacing: 5px; color: var(--gold); text-shadow: 0 3px 20px rgba(242,181,68,.5); margin: 6px 0 4px; }
+  .sheet h3 { font-size: 16px; letter-spacing: 5px; color: var(--dim); font-weight: normal; }
+  .sheet p { font-size: 17.5px; line-height: 1.55; margin: 16px auto 6px; max-width: 640px; }
+  .rules { display: flex; gap: 14px; justify-content: center; margin: 20px 0 24px; }
+  .rule {
+    width: 168px; background: var(--panel); border: 1px solid rgba(242,181,68,.4);
+    border-radius: 12px; padding: 13px 12px; font-size: 13.5px; line-height: 1.45;
+  }
+  .rule b { display: block; font-size: 22px; margin-bottom: 5px; }
+  .sheet button { font-size: 20px; padding: 13px 38px; }
+  .scoreLine { font-size: 20px; color: var(--gold); margin: 10px 0 20px; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <header>
+    <h1>EMBER &amp; TIDE<small>DUEL FOR THE NINTH LANTERN</small></h1>
+    <div id="roundBox">ROUND<br><b id="round">1</b> / 12</div>
+  </header>
+
+  <section class="fighter foe" id="foeBox">
+    <div class="portrait">🦉</div>
+    <div class="who"><div class="name">Keeper of the Ninth Lantern</div><div class="role">THE OPPONENT</div></div>
+    <div class="bars">
+      <div class="bar hp"><i id="foeHpBar"></i><span id="foeHpText"></span></div>
+      <div class="pips"><span>🛡 Shield <b class="shield" id="foeShield">0</b></span>
+      <span>🂠 Deck <b id="foeDeck">0</b></span><span>✦ Energy <b id="foeEnergy">0</b></span></div>
+    </div>
+  </section>
+
+  <main id="table">
+    <div class="handLabel">— THE KEEPER'S HAND —</div>
+    <div class="hand" id="foeHand"></div>
+    <div id="midline"><div id="log">The lanterns are lit. Your move, challenger.</div></div>
+    <div class="handLabel">— YOUR HAND · CLICK A CARD, OR PRESS 1–7 —</div>
+    <div class="hand mine" id="myHand"></div>
+  </main>
+
+  <section class="fighter you" id="youBox">
+    <div class="portrait">🧭</div>
+    <div class="who"><div class="name">You, the Challenger</div><div class="role">LANTERN-BEARER</div></div>
+    <div class="bars">
+      <div class="bar hp"><i id="youHpBar"></i><span id="youHpText"></span></div>
+      <div class="pips"><span>🛡 Shield <b class="shield" id="youShield">0</b></span>
+      <span>🂠 Deck <b id="youDeck">0</b></span><span>✦ Energy <b id="youEnergy">0</b></span>
+      <span>🔥 Combo <b id="combo">—</b></span></div>
+    </div>
+  </section>
+
+  <div id="controls">
+    <button id="endTurn">End Turn ⏎</button>
+    <button id="restart">↻ New Duel</button>
+    <button id="mute">🔊 Sound</button>
+  </div>
+  <div id="hint">Ember strikes · Tide guards · Leaf mends · Star surges — chain one suit in a turn for combo bonus damage. First to douse the other's lantern (0 life) wins; after round 12 the brighter lantern takes it.</div>
+</div>
+
+<div class="overlay" id="titleScreen">
+  <div class="sheet">
+    <div class="lantern">🏮</div>
+    <h2>EMBER &amp; TIDE</h2>
+    <h3>DUEL FOR THE NINTH LANTERN</h3>
+    <p>Eight lanterns light the harbour road. The ninth belongs to whoever outplays its Keeper.
+       Spend energy, chain suits for combos, and douse the Keeper's flame before yours gutters out.</p>
+    <div class="rules">
+      <div class="rule"><b>🔥 Ember</b>Strike cards deal their value in damage, straight through the night.</div>
+      <div class="rule"><b>🌊 Tide</b>Guard cards raise a shield that soaks the Keeper's blows.</div>
+      <div class="rule"><b>🍃 Leaf</b>Mend cards relight your lantern, restoring lost life.</div>
+      <div class="rule"><b>✨ Star</b>Surge cards draw fresh cards and refund energy.</div>
+    </div>
+    <button id="startBtn">Light the Lantern — Begin</button>
+    <p style="font-size:14px;color:var(--dim)">Mouse or keys 1–7 to play a card · Enter ends your turn · R restarts</p>
+  </div>
+</div>
+
+<div class="overlay" id="endScreen" hidden>
+  <div class="sheet">
+    <div class="lantern" id="endIcon">🏆</div>
+    <h2 id="endTitle">THE NINTH LANTERN IS YOURS</h2>
+    <h3 id="endSub">VICTORY</h3>
+    <p id="endText"></p>
+    <div class="scoreLine" id="endScore"></div>
+    <button id="againBtn">Duel Again</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* Ember & Tide — an original card duel. No libraries, no network. */
+const SUITS = {
+  ember: { icon: '🔥', kind: 'STRIKE', names: ['Cinder Jab','Ember Lash','Coalbrand','Flarebrand','Pyre Waltz','Sunspike','Dragonbreath'] },
+  tide:  { icon: '🌊', kind: 'GUARD',  names: ['Foam Veil','Tidewall','Pearl Aegis','Undertow Ward','Harbour Chain','Moonbreak Shield','Leviathan Scale'] },
+  leaf:  { icon: '🍃', kind: 'MEND',   names: ['Dew Sip','Herb Poultice','Willow Draught','Spring Bloom','Old Root Tonic','Dawndew Feast','Worldtree Sap'] },
+  star:  { icon: '✨', kind: 'SURGE',  names: ['Spark of Luck','Comet Glimpse','Starlit Step','Nebula Draft','Astral Relay','Supernova Insight','Ninth Star'] },
+};
+const MAX_HP = 26, MAX_ROUND = 12;
+let seed = 20261218;
+function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function buildDeck() {
+  const deck = [];
+  for (const suit of Object.keys(SUITS)) {
+    SUITS[suit].names.forEach((name, i) => {
+      const value = i + 2;                       // 2..8
+      const cost = Math.max(1, Math.round(value / 2.4));
+      deck.push({ suit, name, value, cost });
+    });
+  }
+  return shuffle(deck);                          // 28 cards
+}
+function cardText(c) {
+  if (c.suit === 'ember') return 'Deal ' + c.value + ' damage.';
+  if (c.suit === 'tide')  return 'Gain ' + (c.value + 2) + ' shield.';
+  if (c.suit === 'leaf')  return 'Restore ' + Math.ceil(c.value * 0.8) + ' life.';
+  return 'Draw ' + (c.value > 5 ? 2 : 1) + ' card' + (c.value > 5 ? 's' : '') + ', gain 1 energy.';
+}
+function freshFighter() {
+  return { hp: MAX_HP, shield: 0, energy: 3, deck: buildDeck(), hand: [], discard: 0 };
+}
+let you, foe, round, myTurn, over, comboSuit, comboCount, muted = false, busy = false;
+
+function draw(f, n) {
+  for (let i = 0; i < n; i++) {
+    if (!f.deck.length) { f.deck = buildDeck(); }
+    if (f.hand.length < 7) f.hand.push(f.deck.pop());
+  }
+}
+function newGame() {
+  you = freshFighter(); foe = freshFighter();
+  round = 1; myTurn = true; over = false; busy = false;
+  comboSuit = null; comboCount = 0;
+  draw(you, 5); draw(foe, 5);
+  document.getElementById('endScreen').hidden = true;
+  log('The lanterns are lit. Your move, challenger.');
+  render();
+}
+function log(msg) { document.getElementById('log').textContent = msg; }
+
+/* ---- sound: tiny synthesized chimes ---- */
+let audioCtx = null;
+function tone(freq, dur, type, gain) {
+  if (muted) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(gain || 0.08, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) { /* silent */ }
+}
+const sfx = {
+  play: () => { tone(660, .16, 'triangle'); tone(990, .22, 'sine', .05); },
+  hit:  () => { tone(160, .28, 'sawtooth', .07); tone(90, .34, 'square', .05); },
+  guard:() => tone(420, .25, 'sine', .07),
+  heal: () => { tone(523, .2); setTimeout(() => tone(784, .3), 110); },
+  win:  () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, .4, 'triangle', .09), i * 150)),
+  lose: () => [392, 330, 262, 196].forEach((f, i) => setTimeout(() => tone(f, .45, 'triangle', .09), i * 170)),
+};
+
+/* ---- rendering ---- */
+function cardEl(c, i, mine) {
+  const d = document.createElement('div');
+  d.className = 'card ' + c.suit;
+  const playable = mine && myTurn && !over && !busy && c.cost <= you.energy;
+  if (mine) d.classList.add(playable ? 'playable' : 'unplayable');
+  d.innerHTML =
+    '<div class="cost">' + c.cost + '</div>' +
+    '<div class="suit">' + SUITS[c.suit].icon + '</div>' +
+    '<div class="cname">' + c.name + '</div>' +
+    '<div class="kind">' + SUITS[c.suit].kind + ' · ' + c.suit.toUpperCase() + '</div>' +
+    '<div class="text">' + cardText(c) + '</div>' +
+    (mine ? '<div class="key">' + (i + 1) + '</div>' : '') +
+    '<div class="value">' + c.value + '</div>';
+  if (mine) d.onclick = () => playCard(i);
+  return d;
+}
+function render() {
+  document.getElementById('round').textContent = round;
+  const set = (id, v) => document.getElementById(id).textContent = v;
+  set('foeHpText', '❤ ' + Math.max(0, foe.hp) + ' / ' + MAX_HP);
+  set('youHpText', '❤ ' + Math.max(0, you.hp) + ' / ' + MAX_HP);
+  document.getElementById('foeHpBar').style.width = Math.max(0, foe.hp / MAX_HP * 100) + '%';
+  document.getElementById('youHpBar').style.width = Math.max(0, you.hp / MAX_HP * 100) + '%';
+  set('foeShield', foe.shield); set('youShield', you.shield);
+  set('foeDeck', foe.deck.length); set('youDeck', you.deck.length);
+  set('foeEnergy', foe.energy); set('youEnergy', you.energy);
+  set('combo', comboCount > 1 ? SUITS[comboSuit].icon + ' ×' + comboCount : '—');
+  const fh = document.getElementById('foeHand'); fh.innerHTML = '';
+  foe.hand.forEach(() => {
+    const b = document.createElement('div'); b.className = 'card back'; b.textContent = '🏮'; fh.appendChild(b);
+  });
+  const mh = document.getElementById('myHand'); mh.innerHTML = '';
+  you.hand.forEach((c, i) => mh.appendChild(cardEl(c, i, true)));
+  document.getElementById('endTurn').disabled = !myTurn || over || busy;
+}
+function floatText(boxId, text, color) {
+  const box = document.getElementById(boxId).getBoundingClientRect();
+  const el = document.createElement('div');
+  el.className = 'float'; el.textContent = text; el.style.color = color;
+  el.style.left = (box.left + box.width / 2 - 30) + 'px';
+  el.style.top = (box.top + 6) + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1200);
+}
+
+/* ---- rules ---- */
+function applyCard(attacker, defender, c, comboBonus) {
+  if (c.suit === 'ember') {
+    const dmg = c.value + comboBonus;
+    const soaked = Math.min(defender.shield, dmg);
+    defender.shield -= soaked;
+    defender.hp -= (dmg - soaked);
+    return { text: 'deals ' + dmg + ' damage' + (soaked ? ' (' + soaked + ' soaked by shield)' : ''), fx: 'hit', amount: -(dmg - soaked) };
+  }
+  if (c.suit === 'tide') {
+    attacker.shield += c.value + 2;
+    return { text: 'raises ' + (c.value + 2) + ' shield', fx: 'guard', amount: 0 };
+  }
+  if (c.suit === 'leaf') {
+    const healed = Math.min(MAX_HP - attacker.hp, Math.ceil(c.value * 0.8));
+    attacker.hp += healed;
+    return { text: 'restores ' + healed + ' life', fx: 'heal', amount: healed };
+  }
+  draw(attacker, c.value > 5 ? 2 : 1);
+  attacker.energy += 1;
+  return { text: 'surges — draws and gains energy', fx: 'play', amount: 0 };
+}
+function checkEnd() {
+  if (foe.hp <= 0 || you.hp <= 0 || round > MAX_ROUND) {
+    over = true;
+    const won = foe.hp <= 0 || (you.hp > 0 && you.hp >= foe.hp);
+    const end = document.getElementById('endScreen');
+    document.getElementById('endIcon').textContent = won ? '🏆' : '🌧';
+    document.getElementById('endTitle').textContent = won ? 'THE NINTH LANTERN IS YOURS' : 'THE KEEPER KEEPS THE LIGHT';
+    document.getElementById('endSub').textContent = won ? 'VICTORY' : 'DEFEAT';
+    document.getElementById('endText').textContent = won
+      ? 'The Keeper bows, unhooks the ninth lantern, and hands it over still burning. The harbour road has never looked so bright.'
+      : 'Your flame gutters in the harbour wind. The Keeper trims the wick, nods once, and waits for you to try again.';
+    document.getElementById('endScore').textContent =
+      'Final life — You ❤ ' + Math.max(0, you.hp) + '  ·  Keeper ❤ ' + Math.max(0, foe.hp) + '  ·  Rounds ' + Math.min(round, MAX_ROUND);
+    end.hidden = false;
+    if (won) sfx.win(); else sfx.lose();
+    render();
+    return true;
+  }
+  return false;
+}
+function playCard(i) {
+  if (!myTurn || over || busy) return;
+  const c = you.hand[i];
+  if (!c || c.cost > you.energy) { log('Not enough energy for that card.'); return; }
+  you.hand.splice(i, 1);
+  you.energy -= c.cost;
+  if (comboSuit === c.suit) comboCount++; else { comboSuit = c.suit; comboCount = 1; }
+  const bonus = c.suit === 'ember' ? Math.max(0, comboCount - 1) * 2 : 0;
+  const res = applyCard(you, foe, c, bonus);
+  sfx[res.fx]();
+  log('You play ' + c.name + ' — it ' + res.text + (bonus ? ' (combo +' + bonus + '!)' : '') + '.');
+  if (res.amount < 0) { floatText('foeBox', res.amount + ' ❤', '#ff8a5c');
+    document.getElementById('foeBox').classList.add('shake');
+    setTimeout(() => document.getElementById('foeBox').classList.remove('shake'), 500); }
+  if (res.amount > 0) floatText('youBox', '+' + res.amount + ' ❤', '#a8d94e');
+  render();
+  checkEnd();
+}
+function foeTurn() {
+  busy = true; render();
+  foe.energy = Math.min(3 + Math.floor(round / 3), 6);
+  draw(foe, 1);
+  let guard = 0;
+  const step = () => {
+    if (over) { busy = false; return; }
+    // Keeper AI: heal when hurt, guard when exposed, otherwise hit hard.
+    const playable = foe.hand.map((c, i) => ({ c, i })).filter(x => x.c.cost <= foe.energy);
+    let pick = null;
+    if (playable.length && guard++ < 8) {
+      const by = s => playable.filter(x => x.c.suit === s).sort((a, b) => b.c.value - a.c.value)[0];
+      if (foe.hp <= 9 && by('leaf')) pick = by('leaf');
+      else if (foe.shield === 0 && you.hand.some(c => c.suit === 'ember') && by('tide') && rnd() < 0.6) pick = by('tide');
+      else pick = by('ember') || by('star') || playable.sort((a, b) => b.c.value - a.c.value)[0];
+    }
+    if (!pick) {
+      round++;
+      you.energy = Math.min(3 + Math.floor(round / 3), 6);
+      you.shield = Math.floor(you.shield / 2);
+      draw(you, 1);
+      comboSuit = null; comboCount = 0;
+      myTurn = true; busy = false;
+      log('Round ' + Math.min(round, MAX_ROUND) + ' — the Keeper watches. Your move.');
+      render(); checkEnd();
+      return;
+    }
+    foe.hand.splice(pick.i, 1);
+    foe.energy -= pick.c.cost;
+    const res = applyCard(foe, you, pick.c, 0);
+    sfx[res.fx]();
+    log('The Keeper plays ' + pick.c.name + ' — it ' + res.text + '.');
+    if (res.amount < 0) { floatText('youBox', res.amount + ' ❤', '#ff8a5c');
+      document.getElementById('youBox').classList.add('shake');
+      setTimeout(() => document.getElementById('youBox').classList.remove('shake'), 500); }
+    if (res.amount > 0) floatText('foeBox', '+' + res.amount + ' ❤', '#a8d94e');
+    render();
+    if (!checkEnd()) setTimeout(step, 950);
+    else busy = false;
+  };
+  setTimeout(step, 800);
+}
+function endTurn() {
+  if (!myTurn || over || busy) return;
+  myTurn = false;
+  foe.shield = Math.floor(foe.shield / 2);
+  log('You lower your lantern. The Keeper stirs…');
+  render();
+  foeTurn();
+}
+
+/* ---- input ---- */
+document.getElementById('endTurn').onclick = endTurn;
+document.getElementById('restart').onclick = () => { seed = (Date.now() % 2147483647); newGame(); };
+document.getElementById('againBtn').onclick = () => { seed = (Date.now() % 2147483647); newGame(); };
+document.getElementById('mute').onclick = e => {
+  muted = !muted; e.target.textContent = muted ? '🔇 Muted' : '🔊 Sound';
+};
+document.getElementById('startBtn').onclick = () => {
+  document.getElementById('titleScreen').hidden = true; sfx.play();
+};
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('titleScreen').hidden) {
+    if (e.key === 'Enter' || e.key === ' ') document.getElementById('startBtn').click();
+    return;
+  }
+  if (e.key >= '1' && e.key <= '7') playCard(Number(e.key) - 1);
+  else if (e.key === 'Enter') endTurn();
+  else if (e.key === 'r' || e.key === 'R') document.getElementById('restart').click();
+});
+
+/* ---- deterministic screenshot states (?shot=title|table|win|loss) ---- */
+const shot = new URLSearchParams(location.search).get('shot');
+newGame();
+if (shot === 'table' || shot === 'win' || shot === 'loss') {
+  document.getElementById('titleScreen').hidden = true;
+  // A lively mid-duel tableau, identical on every load.
+  you.hp = 19; foe.hp = 14; you.shield = 6; foe.shield = 4; you.energy = 4; round = 5;
+  comboSuit = 'ember'; comboCount = 2;
+  you.hand = [
+    { suit: 'ember', name: 'Pyre Waltz', value: 6, cost: 3 },
+    { suit: 'tide', name: 'Pearl Aegis', value: 4, cost: 2 },
+    { suit: 'leaf', name: 'Spring Bloom', value: 5, cost: 2 },
+    { suit: 'star', name: 'Astral Relay', value: 6, cost: 3 },
+    { suit: 'ember', name: 'Sunspike', value: 7, cost: 3 },
+  ];
+  foe.hand = foe.hand.slice(0, 4);
+  log('You play Ember Lash — it deals 5 damage (combo +2!). The Keeper\'s lantern flickers…');
+  render();
+  if (shot === 'win') { foe.hp = 0; you.hp = 11; round = 9; render(); checkEnd(); }
+  if (shot === 'loss') { you.hp = 0; foe.hp = 8; round = 10; render(); checkEnd(); }
+}
+</script>
+</body>
+</html>
